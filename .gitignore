@@ -185,3 +185,8 @@ cython_debug/
 
   # langgraph dev yerel verisi
   .langgraph_api/
+# İş takip sistemi: ham tarama çıktıları, PDF CV, macOS dosyaları
+data/raw/
+shared/data/*.pdf
+.DS_Store
+.claude/settings.local.json
