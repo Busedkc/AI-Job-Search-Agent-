@@ -98,6 +98,21 @@ verileri görmez.
 Chrome'da "Failed to fetch" alırsan: adres çubuğundaki site ayarlarından
 **Apps on device** iznini aç. Safari'de `langgraph dev --tunnel` kullan.
 
+## Gerçek ilan takibi (Kariyer.net)
+
+```bash
+docker compose up -d                     # Postgres
+# Claude Code'da: /ilan-tara             -> data/raw/<tarih>.json (Chrome'da sadece okur)
+.venv/bin/python -m tracker.ingest       # filtre + Postgres `jobs` tablosuna tekrarsız kayıt
+.venv/bin/python -m tracker.test_ingest  # filtre testleri (Postgres gerekmez)
+```
+
+- Taramada ilan açıklaması alınmaz; başlık, şirket, konum, çalışma şekli, tecrübe ve link alınır.
+  Arama kelimeleri `.claude/skills/ilan-tara/sites/kariyer-net.md` başında, elle düzenlenebilir.
+- Filtreler kodda: konum (Tekirdağ/Bursa ve ilçeleri her şekilde, İstanbul hibrit, her yerden remote),
+  3 yıl altı tecrübe, kıdemli başlıklar, CV'deki "Avoid" rolleri. Elenenler silinmez, `elim_reason` ile kalır.
+- Aynı ilan farklı numarayla yayınlanırsa başlık|şirket (`dedup_key`) ile tek kayda iner.
+
 ## İki versiyonun akışı
 
 **LangChain** — model her adımda hangi tool'u çağıracağına kendisi karar veriyor:
@@ -157,13 +172,12 @@ her seferinde aynı şekilde çalışması gereken ve onay isteyen bir akış i�
 
 ## Bilinen sınırlar
 
-- İlanlar mock veri; gerçek kaynak henüz bağlı değil
+- LangChain/LangGraph agent'ları hâlâ mock ilanlarla çalışıyor; gerçek ilanlar şimdilik sadece `jobs` tablosunda
 - Groq ücretsiz katmanında dakikalık token limiti var; yoğun kullanımda retry devreye giriyor
 - Router sadece dört niyeti tanıyor (ara, takip et, listele, diğer)
 
 ## Sıradaki adımlar
 
-- Gerçek ilan kaynağı (JSearch, Remotive) ve tekrar eden ilanları ayıklama
+- Puanlama (başlık + tecrübe + konum + çalışma şekli) ve Streamlit kart listesi
 - Başvuru durumu takibi (başvurdum / mülakat / ret) ve deadline hatırlatması
 - Günlük otomatik tarama ve bildirim
-- Streamlit arayüzü

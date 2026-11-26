@@ -1,0 +1,104 @@
+"""ingest filtrelerinin testleri. Postgres gerekmez.
+
+Çalıştır: .venv/bin/python -m tracker.test_ingest
+"""
+from tracker.ingest import dedupe, elim_reason, location_ok, min_years, norm
+
+AVOID = ["Frontend", "Mobile Developer", "IOS Developer", "Senior Positions"]
+
+
+def job(title="Data Analyst", location="Bursa", work_mode="ofis", experience=None):
+    return {"title": title, "location": location, "work_mode": work_mode, "experience": experience}
+
+
+def test_norm():
+    assert norm("Tekirdağ") == "tekirdag"
+    assert norm("Süleymanpaşa") == "suleymanpasa"
+    assert norm("IOS Developer") == "ios developer"
+    assert norm("İstanbul") == norm("Istanbul") == "istanbul"
+    assert norm("ÇÖĞÜŞ ıi") == "cogus ii"
+
+
+def test_min_years():
+    # aralık
+    assert min_years("2 - 6 yıl arası") == 2
+    assert min_years("3 - 25 yıl arası") == 3
+    assert min_years("0 - 2 yıl arası") == 0
+    # "en az X yıl"
+    assert min_years("En az 3 yıl tecrübeli") == 3
+    assert min_years("En az 1 yıl tecrübeli") == 1
+    # tecrübesiz kabul edenler
+    assert min_years("Tecrübeli / Tecrübesiz") == 0
+    assert min_years("Tecrübesiz") == 0
+    assert min_years("En fazla 2 yıl tecrübeli") == 0
+    # sayı yok / boş -> bilinmiyor
+    assert min_years("Tecrübeli") is None
+    assert min_years(None) is None
+    assert min_years("") is None
+
+
+def test_experience_filter():
+    assert elim_reason(job(experience="2 - 6 yıl arası"), AVOID) is None
+    assert elim_reason(job(experience="Tecrübeli / Tecrübesiz"), AVOID) is None
+    assert elim_reason(job(experience=None), AVOID) is None  # bilinmiyorsa elenmez
+    assert elim_reason(job(experience="Tecrübeli"), AVOID) is None
+    assert elim_reason(job(experience="3 - 25 yıl arası"), AVOID) == "tecrübe: 3 - 25 yıl arası"
+    assert elim_reason(job(experience="En az 3 yıl tecrübeli"), AVOID) == "tecrübe: En az 3 yıl tecrübeli"
+
+
+def test_location():
+    assert location_ok("Tekirdağ (Çerkezköy)", "ofis")
+    assert location_ok("Bursa (Gemlik)", "ofis")
+    assert location_ok("BURSA", "ofis")
+    assert location_ok("İstanbul(Asya), İstanbul(Avr.)", "hibrit")
+    assert location_ok("İstanbul(Avr.)", "belirsiz")
+    assert not location_ok("İstanbul(Avr.)", "ofis")
+    assert location_ok("Ankara, İzmir", "remote")
+    assert not location_ok("Ankara", "hibrit")
+    assert not location_ok("Kocaeli", "hibrit")
+    assert location_ok("Ankara, Bursa, İstanbul(Avr.)", "ofis")  # şehirlerden biri yeter
+    assert not location_ok(None, "ofis")
+    # ASCII yazımlar ve ilçeler
+    assert location_ok("Istanbul, Türkiye", "hibrit")
+    assert location_ok("Çorlu", "ofis")
+    assert location_ok("Tekirdag", "ofis")
+    assert location_ok("Nilüfer, Bursa", "ofis")
+    assert location_ok("İnegöl", "ofis")
+    assert not location_ok("Sarayköy", "ofis")  # Denizli; 'Saray' kelime olarak eşleşmeli
+
+
+def test_title_rules():
+    assert elim_reason(job(title="Senior Data Scientist"), AVOID) == "kıdemli pozisyon"
+    assert elim_reason(job(title="Kıdemli Yazılım Geliştirme Uzmanı"), AVOID) == "kıdemli pozisyon"
+    assert elim_reason(job(title="Sr. Python Developer"), AVOID) == "kıdemli pozisyon"
+    assert elim_reason(job(title="Team Lead"), AVOID) == "kıdemli pozisyon"
+    assert elim_reason(job(title="Leadership Program Analyst"), AVOID) is None  # 'lead' kelime değil
+    assert elim_reason(job(title="Frontend Developer"), AVOID) == "avoid: Frontend"
+    assert elim_reason(job(title="iOS Developer"), AVOID) == "avoid: IOS Developer"
+
+
+def test_dedupe():
+    raw = [
+        {"source": "kariyer.net", "external_id": "4603469", "title": "Digital Cloud Platforms Software Developer",
+         "company": "Turkcell ve Grup Şirketleri"},
+        {"source": "kariyer.net", "external_id": "4562739", "title": "Digital Cloud Platforms Software Developer",
+         "company": "Turkcell ve Grup Sirketleri"},  # aynı ilan, farklı numara (ve ASCII yazım)
+        {"source": "kariyer.net", "external_id": "4603469", "title": "Başka Başlık", "company": "Turkcell"},
+        {"source": "kariyer.net", "external_id": "1", "title": "Data Analyst", "company": "Turkcell"},
+    ]
+    out = dedupe(raw)
+    assert [j["external_id"] for j in out] == ["4603469", "1"]
+    assert out[0]["dedup_key"] == "digital cloud platforms software developer|turkcell ve grup sirketleri"
+
+
+def test_multiple_reasons():
+    r = elim_reason(job(title="Senior Frontend Dev", location="Ankara", experience="5 - 10 yıl arası"), AVOID)
+    assert r == "konum: Ankara / ofis; tecrübe: 5 - 10 yıl arası; kıdemli pozisyon; avoid: Frontend"
+
+
+if __name__ == "__main__":
+    tests = [f for name, f in dict(globals()).items() if name.startswith("test_")]
+    for t in tests:
+        t()
+        print("OK", t.__name__)
+    print(f"{len(tests)} test geçti")

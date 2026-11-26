@@ -31,6 +31,8 @@ Akış: `/ilan-tara` (proje skill'i, Claude in Chrome ile kullanıcının Chrome
 - Türkçe açıkla.
 - `main`'e dokunma; iş `ilan-takip` branch'inde.
 - Her adım küçük. Adım bitince nasıl test edileceğini söyle ve onay bekle; onaydan sonra commit at.
+- Okunur kod yaz; tek satıra sıkıştırılmış hileler (x and y, gereksiz replace/ljust zincirleri) kullanma.
+  Testlerde beklenen değeri doğrudan yaz.
 - Commit mesajları kısa. Co-Authored-By satırı yok, Claude'dan hiç bahsetme.
 - Dosyaları tek tek `git add` et. `shared/data/resume.md`, CV dosyaları (`shared/data/*.pdf`) ve `.env` asla commit'lenmez.
 - README'yi her büyük adımda güncelle.
