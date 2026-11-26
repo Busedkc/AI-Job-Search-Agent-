@@ -10,12 +10,19 @@ Akış: `/ilan-tara` (proje skill'i, Claude in Chrome ile kullanıcının Chrome
 - `shared/`: framework'ten bağımsız kod (CV okuma, puanlama şeması, kurallar). langchain/langgraph import etmez.
 - `langchain_agent/`, `langgraph_agent/`: aynı agent'ın iki versiyonu (karşılaştırma projesi).
 - `.claude/skills/ilan-tara/`: tarama skill'i; her site `sites/<site>.md` içinde ayrı talimat.
+  İlan açıklaması toplanmaz; sadece başlık, şirket, konum, çalışma şekli, tecrübe, link.
+  Ham dosyaya yazma `tracker/raw_append.py` ile (sadece `data/raw/*.json`). `data/raw/_yeni.json` geçici girdidir,
+  ingest onu okumaz.
+- Puanlama: başlık + tecrübe + konum + çalışma şekli (açıklama yok).
+- Streamlit: uzun metin yok; her ilan tek satırlık kart: pozisyon adı (yeni sekmede açılan link), şirket,
+  konum, çalışma şekli, puan, "Başvurdum" butonu.
 - Postgres: `docker compose up -d` (container `job-agent-postgres`, port 5433).
 - LLM: sadece ücretsiz araçlar (Groq free tier).
 
 ### Filtre kuralları (kodda uygulanır, LLM'e bırakılmaz)
 - Konum: Tekirdağ ve Bursa (ilçeleri dahil, her çalışma şekli); İstanbul sadece hibrit/remote
   (belirsizse "belirsiz" etiketiyle listede); her yerden tamamen remote.
+  `location` birden fazla şehir içerebilir ("Bursa, İstanbul(Avr.)"); herhangi biri uyuyorsa kabul.
 - Yeni mezun veya 3 yıldan az deneyim. Senior ilanlar ve CV'deki "Avoid" rolleri elenir.
 - Elenenler silinmez; `elim_reason` ile saklanır, arayüzde "Elenenler" bölümünde görünür.
 - Süre: `deadline` varsa o tarihe kadar, yoksa ilk görülmeden 30 gün sonra listeden düşer.

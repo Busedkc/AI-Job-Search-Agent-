@@ -16,3 +16,7 @@ def parse_target_roles(resume: str) -> list[str]:
             roles = line.split(":", 1)[1].replace("**", "")
             return [r.strip() for r in roles.split(",") if r.strip()]
     return []
+
+
+if __name__ == "__main__":  # /ilan-tara skill'i rolleri buradan alır
+    print(parse_target_roles(load_resume()))
