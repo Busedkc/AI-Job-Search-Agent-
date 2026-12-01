@@ -53,8 +53,11 @@ CREATE TABLE IF NOT EXISTS jobs (
     score        INT,
     score_reason TEXT,
     applied      BOOLEAN NOT NULL DEFAULT FALSE,
+    hidden       BOOLEAN NOT NULL DEFAULT FALSE,
     dedup_key    TEXT NOT NULL UNIQUE
-)
+);
+-- hidden sonradan eklendi; daha önce oluşmuş tabloda yoksa ekler
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE;
 """
 
 # Tekrar görülen ilanda ilk kaydın numarası, first_seen, puan ve "Başvurdum" korunur;

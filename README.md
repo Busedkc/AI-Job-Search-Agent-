@@ -107,7 +107,12 @@ docker compose up -d                     # Postgres
 .venv/bin/python -m tracker.test_ingest  # filtre testleri (Postgres gerekmez)
 .venv/bin/python -m tracker.score        # elenmemiş, puansız ilanları LLM ile puanlar (score, score_reason)
 .venv/bin/python -m tracker.test_score   # puanlama testleri (Postgres/LLM gerekmez)
+.venv/bin/streamlit run app.py           # arayüz: Yeni ilanlar / Başvurduklarım sekmeleri
 ```
+
+Arayüzde her ilan tek satır: başlık (yeni sekmede açılır), şirket, konum, tecrübe, çalışma şekli, puan
+(üzerine gelince gerekçe). 40 altı puanlılar "Düşük puanlılar", elenenler "Elenenler" altında kapalı durur.
+"İlgilenmiyorum" ilanı her listeden gizler (`hidden`); süresi geçen ilanlar (deadline ya da 30 gün) düşer.
 
 - Taramada ilan açıklaması alınmaz; başlık, şirket, konum, çalışma şekli, tecrübe ve link alınır.
   Arama kelimeleri `.claude/skills/ilan-tara/sites/kariyer-net.md` başında, elle düzenlenebilir.
@@ -180,6 +185,5 @@ her seferinde aynı şekilde çalışması gereken ve onay isteyen bir akış i�
 
 ## Sıradaki adımlar
 
-- Streamlit kart listesi
 - Başvuru durumu takibi (başvurdum / mülakat / ret) ve deadline hatırlatması
 - Günlük otomatik tarama ve bildirim
