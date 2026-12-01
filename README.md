@@ -105,6 +105,8 @@ docker compose up -d                     # Postgres
 # Claude Code'da: /ilan-tara             -> data/raw/<tarih>.json (Chrome'da sadece okur)
 .venv/bin/python -m tracker.ingest       # filtre + Postgres `jobs` tablosuna tekrarsız kayıt
 .venv/bin/python -m tracker.test_ingest  # filtre testleri (Postgres gerekmez)
+.venv/bin/python -m tracker.score        # elenmemiş, puansız ilanları LLM ile puanlar (score, score_reason)
+.venv/bin/python -m tracker.test_score   # puanlama testleri (Postgres/LLM gerekmez)
 ```
 
 - Taramada ilan açıklaması alınmaz; başlık, şirket, konum, çalışma şekli, tecrübe ve link alınır.
@@ -178,6 +180,6 @@ her seferinde aynı şekilde çalışması gereken ve onay isteyen bir akış i�
 
 ## Sıradaki adımlar
 
-- Puanlama (başlık + tecrübe + konum + çalışma şekli) ve Streamlit kart listesi
+- Streamlit kart listesi
 - Başvuru durumu takibi (başvurdum / mülakat / ret) ve deadline hatırlatması
 - Günlük otomatik tarama ve bildirim
