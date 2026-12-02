@@ -29,6 +29,7 @@ Kullanıcının Chrome'unda, onun girişleriyle iş ilanlarını toplar. Sadece 
 3. `tabs_context_mcp` ile sekmeleri gör, `tabs_create_mcp` ile **yeni** bir sekme aç; kullanıcının sekmelerine dokunma.
 4. Aşağıdaki her site için `sites/<site>.md` dosyasını oku ve talimatı uygula:
    - `sites/kariyer-net.md`
+   - `sites/linkedin.md`
 5. Toplanan ilanları `Write` ile `data/raw/_yeni.json` dosyasına liste olarak yaz (üzerine yazar), sonra:
    `.venv/bin/python -m tracker.raw_append data/raw/<YYYY-MM-DD>.json data/raw/_yeni.json`
    Script o günün dosyasına tekrarsız ekler (aynı `source` + `external_id` ikinci kez yazılmaz).

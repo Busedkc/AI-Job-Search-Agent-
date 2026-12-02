@@ -98,7 +98,7 @@ verileri görmez.
 Chrome'da "Failed to fetch" alırsan: adres çubuğundaki site ayarlarından
 **Apps on device** iznini aç. Safari'de `langgraph dev --tunnel` kullan.
 
-## Gerçek ilan takibi (Kariyer.net)
+## Gerçek ilan takibi (Kariyer.net, LinkedIn)
 
 ```bash
 docker compose up -d                     # Postgres

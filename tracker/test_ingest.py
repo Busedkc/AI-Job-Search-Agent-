@@ -91,6 +91,26 @@ def test_dedupe():
     assert out[0]["dedup_key"] == "digital cloud platforms software developer|turkcell ve grup sirketleri"
 
 
+def test_intern():
+    assert elim_reason(job(title="Yapay Zeka Stajyeri"), AVOID) == "staj pozisyonu"
+    assert elim_reason(job(title="Uzun Dönem Stajyer"), AVOID) == "staj pozisyonu"
+    assert elim_reason(job(title="Yaz Stajı Programı"), AVOID) == "staj pozisyonu"
+    assert elim_reason(job(title="Data Science Intern"), AVOID) == "staj pozisyonu"
+    assert elim_reason(job(title="Internship Program - AI"), AVOID) == "staj pozisyonu"
+    # kalması gerekenler
+    assert elim_reason(job(title="Argela Genç Yetenek"), AVOID) is None
+    assert elim_reason(job(title="Graduate Program - Data"), AVOID) is None
+    assert elim_reason(job(title="MT Programı"), AVOID) is None
+    assert elim_reason(job(title="International Data Analyst"), AVOID) is None
+    assert elim_reason(job(title="Internal Audit Analyst"), AVOID) is None
+
+
+def test_linkedin_experience():
+    # LinkedIn'den hep arama filtresinin seviyesi gelir; sayı yok, elenmez
+    assert min_years("Giriş seviyesi") is None
+    assert elim_reason(job(experience="Giriş seviyesi"), AVOID) is None
+
+
 def test_multiple_reasons():
     r = elim_reason(job(title="Senior Frontend Dev", location="Ankara", experience="5 - 10 yıl arası"), AVOID)
     assert r == "konum: Ankara / ofis; tecrübe: 5 - 10 yıl arası; kıdemli pozisyon; avoid: Frontend"

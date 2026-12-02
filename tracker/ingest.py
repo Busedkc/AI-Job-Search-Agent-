@@ -15,6 +15,8 @@ from shared.resume import load_resume, parse_avoid_roles
 RAW_DIR = ROOT_DIR / "data" / "raw"
 MAX_YEARS = 3  # bu kadar ve üstü tecrübe isteyen ilan elenir
 SENIOR = re.compile(r"\b(senior|sr|kidemli|lead)\b")  # norm()'dan geçmiş metinde aranır
+# "staj\w*": stajyer, stajyeri, staji. \b sayesinde "international"/"internal" eşleşmez.
+INTERN = re.compile(r"\b(staj\w*|intern|internship)\b")
 
 _FOLD = str.maketrans("İIıĞğŞşÇçÖöÜü", "iiiggssccoouu")
 
@@ -120,6 +122,8 @@ def elim_reason(job: dict, avoid_roles: list[str]) -> str | None:
         reasons.append(f"tecrübe: {job.get('experience')}")
     if SENIOR.search(title):
         reasons.append("kıdemli pozisyon")
+    if INTERN.search(title):
+        reasons.append("staj pozisyonu")
     for role in avoid_roles:
         if norm(role) in title:
             reasons.append(f"avoid: {role}")
