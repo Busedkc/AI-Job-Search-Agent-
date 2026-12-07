@@ -15,11 +15,13 @@ remote/hibrit araması yapılır.
 - yazılım geliştirici
 - junior
 - yeni mezun
+- iş analisti +remote
+- iş geliştirme
 
 ## Sayfa bütçesi: 25
-- Arama sayfaları en fazla **12**. Bu liste için 9 adet (a) ve 3 adet (b) araması yapılır. Liste
+- Arama sayfaları en fazla **15**. Bu liste için 11 adet (a) ve 4 adet (b) araması yapılır. Liste
   büyürse alttaki kelimeler atlanır ve özette söylenir.
-- Detay sayfaları **kalan bütçenin tamamı**, en az 13 sayfa. Önce bütün aramaları aç, uyan kartları
+- Detay sayfaları **kalan bütçenin tamamı**, en az 10 sayfa. Önce bütün aramaları aç, uyan kartları
   topla, sonra detaylara geç. Aynı ilan birden fazla aramada çıkarsa bir kez aç. Detaya bütçe
   yetmezse tecrübe şartı az ya da belirtilmemiş, başlığı hedef rollere en yakın olan ilanları seç.
 
@@ -44,22 +46,60 @@ Sayfada Google ile hesap oluşturma/onay katmanı çıkabilir: **dokunma**, onay
 `get_page_text` bu katmanı okuyabilir; liste için aşağıdaki JavaScript'i kullan.
 
 ## Liste sayfasından kartları oku
-`javascript_tool` ile:
+Araç çıktısı ~1000 karakterde kesiliyor; ayrıca `&`, `=`, `?`, `$`, `%` içeren çıktı araç tarafından
+engellenebiliyor. Bu yüzden iki adım (LinkedIn'deki gibi):
+
+**(1) Her arama sayfasında** `javascript_tool` ile kartları `localStorage`'daki `__kn`'ye ekle
+(aramalar arasında birikir, aynı ilan bir kez), sadece sayıları döndür. İlk aramadan önce
+`localStorage.removeItem('__kn')` çalıştır.
 
 ```js
-[...document.querySelectorAll('a[href*="/is-ilani/"]')].map(a => ({
-  href: a.getAttribute('href'),
-  text: a.innerText.replace(/\s*\n\s*/g, ' | ')
-}))
+await new Promise(r => setTimeout(r, 2500));  // sayfa geç yükleniyor
+const SKIP = new Set(['bookmark_border', 'more_vert', 'electric_bolt_fill', 'Hızlı Başvuru', 'Tam zamanlı',
+                      'Başvuruldu', 'İncelendi', 'Serbest zamanlı', 'Yarı zamanlı', 'Sponsorlu İlan', 'M']);
+const all = JSON.parse(localStorage.getItem('__kn') || '{}');
+let cardCount = 0;
+let newCount = 0;
+for (const a of document.querySelectorAll('a[href*="/is-ilani/"]')) {
+  cardCount++;
+  const id = a.getAttribute('href').split('-').pop();
+  const L = a.innerText.split('\n').map(s => s.trim()).filter(s => s && !SKIP.has(s));
+  if (!all[id]) {
+    all[id] = L.slice(0, 4);  // başlık, şirket, şehir, çalışma şekli
+    newCount++;
+  }
+}
+localStorage.setItem('__kn', JSON.stringify(all));
+`${location.pathname} kart=${cardCount} yeni=${newCount} toplam=${Object.keys(all).length}`
 ```
 
-Kart metni: `başlık | şirket | şehir | çalışma şekli | ... | ne zaman`.
-`external_id` = URL sonundaki sayı (`...-4602693` → `"4602693"`). URL'yi
-`https://www.kariyer.net` + href olarak yaz.
+`kart=0` ise ekran görüntüsüyle bak: "Aramana uygun bir sonuç bulunamadı" ise boştur, sıradakine geç;
+giriş/güvenlik ekranıysa Kariyer.net'i bırak.
+
+**(2) Bütün aramalar bitince** kartları 16'şarlı parçalarla oku (`START` = 0, 16, 32, ...; boş dönene
+kadar). Şirket alınmaz (detay sayfasından gelir), uzun alanlar kısaltılır. Engellenen karakterler
+kaçışlı gelir: `«a»`=`&`, `«e»`=`=`, `«q»`=`?`, `«d»`=`$`, `«p»`=`%`.
+
+```js
+const START = 0;
+const ESC = { '&': '«a»', '=': '«e»', '?': '«q»', '$': '«d»', '%': '«p»' };
+const all = JSON.parse(localStorage.getItem('__kn') || '{}');
+Object.entries(all).slice(START, START + 16)
+  .map(([id, L]) => [id, (L[0] || '').slice(0, 40), (L[2] || '').slice(0, 16), (L[3] || '').slice(0, 8)].join('¦'))
+  .join('\n')
+  .replace(/[&=?$%]/g, ch => ESC[ch])
+```
+
+Satır: `id¦başlık¦şehir¦çalışma şekli`. Uzaktan ilanlarda şehir yerine "Uzaktan / Remote" gelir.
+`external_id` = id. Detay için kısa URL yeterli (aşağıda).
+
+**Tarama bitince** (detaylar dahil) `localStorage.removeItem('__kn')` çalıştır.
 
 Detay sayfasını açmadan şu kartları atla:
 - Başlık hedef rollerle ilgisiz ya da kıdemli (Senior/Kıdemli/Lead/Sr.). "junior", "python" gibi genel
   kelimeler alakasız ilan da getirir (satış, muhasebe vb.); başlığa bakıp ele.
+  İş analisti / Business Analyst ve İş Geliştirme / Business Development başlıkları hedef roldür,
+  satış sayılmaz (ör. "İş Geliştirme Uzman Yardımcısı" detayı açılır).
 - Konum uymuyor. Kart **uyar** sayılır, eğer şehirlerden herhangi biri:
   Tekirdağ/Bursa ya da ilçeleri (her çalışma şekli), İstanbul + Hibrit/Uzaktan,
   ya da çalışma şekli "Uzaktan / Remote" (her şehir).

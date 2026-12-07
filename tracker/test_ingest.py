@@ -2,7 +2,7 @@
 
 Çalıştır: .venv/bin/python -m tracker.test_ingest
 """
-from tracker.ingest import dedupe, elim_reason, location_ok, min_years, norm, short_location, work_mode_of
+from tracker.ingest import ISTANBUL, dedupe, elim_reason, location_ok, min_years, norm, short_location, work_mode_of
 
 AVOID = ["Frontend", "Mobile Developer", "IOS Developer", "Senior Positions"]
 
@@ -65,6 +65,11 @@ def test_location():
     assert location_ok("Nilüfer, Bursa", "ofis")
     assert location_ok("İnegöl", "ofis")
     assert not location_ok("Sarayköy", "ofis")  # Denizli; 'Saray' kelime olarak eşleşmeli
+    # İstanbul ilçeleri (LinkedIn şehir yazmadan veriyor)
+    assert location_ok("Ümraniye", "hibrit")
+    assert not location_ok("Kağıthane", "ofis")
+    assert location_ok("Esenler", "belirsiz")
+    assert len(ISTANBUL) == 40  # il adı + 39 ilçe
 
 
 def test_title_rules():

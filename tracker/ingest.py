@@ -39,6 +39,13 @@ LOCAL = words(
     "Bursa Nilüfer Osmangazi Yıldırım Gemlik İnegöl Mudanya Gürsu Kestel Mustafakemalpaşa Karacabey "
     "Orhangazi İznik Yenişehir Orhaneli Keles Büyükorhan Harmancık"
 )
+# LinkedIn bazen şehir yerine sadece ilçe yazıyor ("Ümraniye"). İl adı + 39 ilçe.
+ISTANBUL = words(
+    "İstanbul Adalar Arnavutköy Ataşehir Avcılar Bağcılar Bahçelievler Bakırköy Başakşehir Bayrampaşa "
+    "Beşiktaş Beykoz Beylikdüzü Beyoğlu Büyükçekmece Çatalca Çekmeköy Esenler Esenyurt Eyüpsultan Fatih "
+    "Gaziosmanpaşa Güngören Kadıköy Kağıthane Kartal Küçükçekmece Maltepe Pendik Sancaktepe Sarıyer "
+    "Silivri Sultanbeyli Sultangazi Şile Şişli Tuzla Ümraniye Üsküdar Zeytinburnu"
+)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -128,7 +135,7 @@ def location_ok(location: str | None, work_mode: str) -> bool:
     if loc & LOCAL:
         return True
     # İstanbul sadece hibrit; belirsizse listede kalır, arayüz work_mode='belirsiz' etiketini gösterir
-    return work_mode in ("hibrit", "belirsiz") and "istanbul" in loc
+    return work_mode in ("hibrit", "belirsiz") and bool(loc & ISTANBUL)
 
 
 def elim_reason(job: dict, avoid_roles: list[str]) -> str | None:

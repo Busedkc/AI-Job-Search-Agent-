@@ -11,10 +11,12 @@ remote/hibrit araması yapılır.
 - data analyst +remote
 - ai engineer
 - python
+- business analyst +remote
+- business development
 
 ## Sayfa bütçesi: 15
 - Sadece arama sayfaları açılır; **detay sayfası açılmaz** (gereken her alan kartta var).
-- Bu liste için 5 × 2 (a) + 3 (b) = 13 arama. Liste büyürse alttaki kelimeler atlanır ve özette söylenir.
+- Bu liste için 7 (a) + 1 (c) + 4 (b) = 12 arama. Liste büyürse alttaki kelimeler atlanır ve özette söylenir.
 - Her arama sayfasında sadece ilk sayfa okunur (sonraki sayfalara geçilmez).
 - Sayfalar arasında acele etme: her `navigate` sonrası birkaç saniye bekle.
 
@@ -23,9 +25,10 @@ LinkedIn `/jobs/search/` adresini `/jobs/search-results/`'e yönlendiriyor ve `f
 parametrelerini yok sayıyor. Filtreler `f_SAL` içinde kodlu verilir.
 
 ```
-(a) Her kelime, Bursa ve Tekirdağ ayrı ayrı (iki arama), her çalışma şekli:
+(a) Her kelime, Bursa, her çalışma şekli:
     https://www.linkedin.com/jobs/search-results/?keywords=<kelime>&geoId=106877989&f_TPR=r604800&f_SAL=f_SA_id_227001%3A276001
-    https://www.linkedin.com/jobs/search-results/?keywords=<kelime>&geoId=100073042&f_TPR=r604800&f_SAL=f_SA_id_227001%3A276001
+(c) Tekirdağ, kelimesiz tek arama (kelime başına aramalar 2026-12'de hep boş geldi; ilgisizleri kart ön elemesi atar):
+    https://www.linkedin.com/jobs/search-results/?geoId=100073042&f_TPR=r604800&f_SAL=f_SA_id_227001%3A276001
 (b) Sadece +remote kelimeler: Türkiye, Uzaktan + Hibrit (İstanbul hibrit ve tam remote buradan gelir):
     https://www.linkedin.com/jobs/search-results/?keywords=<kelime>&geoId=102105699&f_TPR=r604800&f_SAL=f_SA_id_225001%3A1621001%2C272001%24f_SA_id_227001%3A276001
 ```
@@ -116,6 +119,7 @@ Kart metni: `başlık | şirket | konum (çalışma şekli) | ...`.
 `work_mode` kartta parantez içinde, iki dil karışık gelir ("(Hybrid)", "(Uzaktan)", "(İş yerinde)").
 
 Kart ön elemesi: sadece başlığı hedef rollerle **ilgisiz** olanları atla (satış, muhasebe vb.).
+Business Analyst / İş Analisti ve Business Development / İş Geliştirme başlıkları hedef roldür, satış sayılmaz.
 Kıdemli, stajyer ve konumu uymayan ilanları atlama; ingest `elim_reason` ile saklar.
 
 ## Tıklanmayacaklar
