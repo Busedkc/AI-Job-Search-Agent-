@@ -14,7 +14,9 @@ from shared.resume import load_resume, parse_avoid_roles
 
 RAW_DIR = ROOT_DIR / "data" / "raw"
 MAX_YEARS = 3  # bu kadar ve üstü tecrübe isteyen ilan elenir
-SENIOR = re.compile(r"\b(senior|sr|kidemli|lead)\b")  # norm()'dan geçmiş metinde aranır
+# norm()'dan geçmiş metinde aranır. "\w*" ekleri yakalar: müdürü, yöneticisi, managers.
+# "assistant manager" ve "müdür yardımcısı" da elenir; "management" eşleşmez.
+SENIOR = re.compile(r"\b(senior|sr|kidemli|lead|manager\w*|mudur(?!lug)\w*|yonetici\w*)\b")
 # "staj\w*": stajyer, stajyeri, staji. \b sayesinde "international"/"internal" eşleşmez.
 INTERN = re.compile(r"\b(staj\w*|intern|internship)\b")
 
@@ -101,6 +103,24 @@ def min_years(experience: str | None) -> int | None:
     return int(m.group()) if m else None
 
 
+def work_mode_of(job: dict) -> str:
+    """Çalışma şekli belirsizse ama başlıkta "Remote" yazıyorsa remote sayılır ("Data Engineer - Remote")."""
+    mode = job.get("work_mode") or "belirsiz"
+    if mode == "belirsiz" and "remote" in words(job["title"]):
+        return "remote"
+    return mode
+
+
+def short_location(location: str | None, limit: int = 2) -> str:
+    """Arayüz için: ilk `limit` şehir, fazlası "+N". "Adana, Ankara, Bursa" -> "Adana, Ankara +1"."""
+    if not location:
+        return "-"
+    cities = [c.strip() for c in location.split(",") if c.strip()]
+    if len(cities) <= limit:
+        return ", ".join(cities)
+    return ", ".join(cities[:limit]) + f" +{len(cities) - limit}"
+
+
 def location_ok(location: str | None, work_mode: str) -> bool:
     if work_mode == "remote":
         return True
@@ -162,6 +182,7 @@ def ingest() -> None:
     with psycopg.connect(DATABASE_URL) as conn:
         conn.execute(SCHEMA)
         for j in jobs:
+            j = {**j, "work_mode": work_mode_of(j)}
             row = {**j, "elim_reason": elim_reason(j, avoid)}
             new += conn.execute(UPSERT, row).fetchone()[0]
             elim += row["elim_reason"] is not None

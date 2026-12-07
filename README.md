@@ -105,6 +105,8 @@ docker compose up -d                     # Postgres
 # Claude Code'da: /ilan-tara             -> data/raw/<tarih>.json (Chrome'da sadece okur)
 .venv/bin/python -m tracker.ingest       # filtre + Postgres `jobs` tablosuna tekrarsız kayıt
 .venv/bin/python -m tracker.test_ingest  # filtre testleri (Postgres gerekmez)
+.venv/bin/python -m tracker.test_raw_append  # ham dosyaya ekleme testleri (_yeni.json eklenince silinir)
+.venv/bin/python -m tracker.test_li_to_json  # LinkedIn kart satırlarını JSON'a çevirme testleri
 .venv/bin/python -m tracker.score        # elenmemiş, puansız ilanları LLM ile puanlar (score, score_reason)
 .venv/bin/python -m tracker.test_score   # puanlama testleri (Postgres/LLM gerekmez)
 .venv/bin/streamlit run app.py           # arayüz: Yeni ilanlar / Başvurduklarım sekmeleri

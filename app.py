@@ -2,12 +2,14 @@
 
 Kullanım: .venv/bin/streamlit run app.py
 """
+import html
+
 import psycopg
 import streamlit as st
 from psycopg.rows import dict_row
 
 from shared.config import DATABASE_URL
-from tracker.ingest import SCHEMA
+from tracker.ingest import SCHEMA, short_location
 
 LOW_SCORE = 40  # bunun altındaki uygun ilanlar "Düşük puanlılar"a gider
 
@@ -39,10 +41,14 @@ def set_flag(job_id: int, column: str, value: bool) -> None:
 def card(job: dict, buttons: tuple = ()) -> None:
     """Tek satır: başlık (link), şirket, konum, tecrübe, çalışma şekli, puan ya da elenme sebebi, butonlar."""
     last_width = 3 if job["elim_reason"] else 1
-    cols = st.columns([4, 2, 2, 1.5, 1, last_width] + [1] * len(buttons), vertical_alignment="center")
+    # buton sütunları "İlgilenmiyorum" sığacak kadar geniş; daha darda yazı "Başv…" diye kesiliyor
+    cols = st.columns([4, 2, 1.5, 1.5, 1, last_width] + [2] * len(buttons), vertical_alignment="center")
     cols[0].markdown(f"[{job['title']}]({job['url']})")  # dış linkler yeni sekmede açılır
     cols[1].write(job["company"] or "-")
-    cols[2].write(job["location"] or "-")
+    # uzun listede ilk 2 şehir; tamamı üzerine gelince (title). Metin siteden geliyor, escape şart.
+    full = html.escape(job["location"] or "-")
+    cols[2].markdown(f'<span title="{full}">{html.escape(short_location(job["location"]))}</span>',
+                     unsafe_allow_html=True)
     cols[3].write(job["experience"] or "-")
     cols[4].write(job["work_mode"])
     if job["elim_reason"]:

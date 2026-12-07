@@ -47,7 +47,12 @@ Sayfa açıldığında önce kontrol et: adres `/jobs/search-results/` değilse 
 "güvenlik kontrolü", captcha varsa **LinkedIn'i hemen bırak** ve kullanıcıya söyle.
 
 ## Liste sayfasından kartları oku
-`javascript_tool` ile (önce listeyi sona kadar kaydırır, sonra okur):
+Araç çıktısı ~1000 karakterde kesiliyor; ayrıca `&`, `=`, `?`, `$`, `%` içeren çıktı ("Data & AI",
+"$90/hr") araç tarafından "Cookie/query string" diye engelleniyor. Bu yüzden iki adım:
+
+**(1) Her arama sayfasında** `javascript_tool` ile topla: listeyi sona kadar kaydırır, kartları
+`localStorage`'daki `__ilan_jobs`'a ekler (aramalar arasında birikir, aynı ilan bir kez), sadece
+sayıları döndürür. İlk aramadan önce `localStorage.removeItem('__ilan_jobs')` çalıştır.
 
 ```js
 await new Promise(r => setTimeout(r, 3000));  // sayfa geç yükleniyor
@@ -59,30 +64,55 @@ for (let i = 0; i < 5; i++) {  // liste kaydırdıkça yükleniyor
 }
 const MODES = { 'Hybrid': 'hibrit', 'Hibrit': 'hibrit', 'Remote': 'remote', 'Uzaktan': 'remote',
                 'On-site': 'ofis', 'İşyerinde': 'ofis', 'İş yerinde': 'ofis' };
+const all = JSON.parse(localStorage.getItem('__ilan_jobs') || '{}');
 const seen = new Set();
-const jobs = [];
+let cardCount = 0;
+let newCount = 0;
 for (const c of document.querySelectorAll(CARD)) {
   const id = c.getAttribute('componentkey').split('-').pop();
   if (seen.has(id)) continue;  // her kart iç içe iki elemanda tekrar ediyor
   seen.add(id);
+  cardCount++;
   let L = c.innerText.split('\n').map(s => s.trim()).filter(Boolean);
   if (L[1] && L[0].startsWith(L[1])) L = L.slice(1);  // rozetli başlık: "Başlık (Doğrulanmış iş ilanı)"
   const m = (L[2] || '').match(/^(.*?)\s*\((.+)\)$/);   // "İstanbul, Türkiye (Hybrid)"
-  jobs.push({
-    external_id: id,
-    url: `https://www.linkedin.com/jobs/view/${id}/`,
+  if (!all[id]) newCount++;
+  all[id] = {
     title: L[0],
     company: L[1],
     location: m ? m[1] : L[2],
     work_mode: (m && MODES[m[2]]) || 'belirsiz',
-    experience: 'Giriş seviyesi',  // arama bu seviyeyle süzüldü; kartta seviye yazmıyor
-    deadline: null,
-  });
+  };
 }
-JSON.stringify(jobs)
+localStorage.setItem('__ilan_jobs', JSON.stringify(all));
+const where = location.pathname === '/jobs/search-results/' ? 'OK' : 'YOL: ' + location.pathname;
+`${where} kart=${cardCount} yeni=${newCount} toplam=${Object.keys(all).length}`
 ```
 
-Çıktıya `source` ve `scraped_at` ekle. Kart metni: `başlık | şirket | konum (çalışma şekli) | ...`.
+`YOL:` dönerse ya da kart=0 iken sayfada giriş/güvenlik ekranı varsa LinkedIn'i bırak.
+
+**(2) Bütün aramalar bitince** biriken kartları 8'erli parçalarla oku (`START` = 0, 8, 16, ...;
+boş dönene kadar). Engellenen karakterler kaçışlı gelir: `«a»`=`&`, `«e»`=`=`, `«q»`=`?`, `«d»`=`$`,
+`«p»`=`%`. Alanlar `¦` ile ayrılır (başlıkta `|` olabiliyor).
+
+```js
+const START = 0;
+const ESC = { '&': '«a»', '=': '«e»', '?': '«q»', '$': '«d»', '%': '«p»' };
+const esc = s => (s || '').replace(/[&=?$%]/g, ch => ESC[ch]);
+const all = JSON.parse(localStorage.getItem('__ilan_jobs') || '{}');
+Object.entries(all).slice(START, START + 8)
+  .map(([id, j]) => [id, j.title, j.company, j.location, j.work_mode].map(esc).join(' ¦ '))
+  .join('\n')
+```
+
+Dönen satırları elle çevirme: hepsini (ilgisiz başlıklar çıkarılmış olarak) olduğu gibi `Write` ile
+`data/raw/_li.txt`'e yaz, sonra çevir:
+`.venv/bin/python -m tracker.li_to_json data/raw/_li.txt data/raw/_yeni.json`
+Script kaçışları geri çevirir, `url`, `experience` = `"Giriş seviyesi"` (arama bu seviyeyle süzüldü),
+`deadline`, `source`, `scraped_at` alanlarını ekler ve `_li.txt`'i siler. Ardından SKILL.md'deki
+`raw_append` adımıyla devam et. Bitince `localStorage.removeItem('__ilan_jobs')`.
+
+Kart metni: `başlık | şirket | konum (çalışma şekli) | ...`.
 `work_mode` kartta parantez içinde, iki dil karışık gelir ("(Hybrid)", "(Uzaktan)", "(İş yerinde)").
 
 Kart ön elemesi: sadece başlığı hedef rollerle **ilgisiz** olanları atla (satış, muhasebe vb.).

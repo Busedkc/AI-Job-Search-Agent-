@@ -2,7 +2,7 @@
 
 Çalıştır: .venv/bin/python -m tracker.test_ingest
 """
-from tracker.ingest import dedupe, elim_reason, location_ok, min_years, norm
+from tracker.ingest import dedupe, elim_reason, location_ok, min_years, norm, short_location, work_mode_of
 
 AVOID = ["Frontend", "Mobile Developer", "IOS Developer", "Senior Positions"]
 
@@ -75,6 +75,40 @@ def test_title_rules():
     assert elim_reason(job(title="Leadership Program Analyst"), AVOID) is None  # 'lead' kelime değil
     assert elim_reason(job(title="Frontend Developer"), AVOID) == "avoid: Frontend"
     assert elim_reason(job(title="iOS Developer"), AVOID) == "avoid: IOS Developer"
+
+
+def test_manager_titles():
+    assert elim_reason(job(title="Growth Manager MENAT+"), AVOID) == "kıdemli pozisyon"
+    assert elim_reason(job(title="Assistant Manager - Data"), AVOID) == "kıdemli pozisyon"
+    assert elim_reason(job(title="Araştırma Geliştirme / Arge Müdürü"), AVOID) == "kıdemli pozisyon"
+    assert elim_reason(job(title="Müdür Yardımcısı"), AVOID) == "kıdemli pozisyon"
+    assert elim_reason(job(title="Bölge Satış Yöneticisi"), AVOID) == "kıdemli pozisyon"
+    assert elim_reason(job(title="Ipk Yöneticisi"), AVOID) == "kıdemli pozisyon"
+    # kalması gerekenler
+    assert elim_reason(job(title="Project Management Assistant"), AVOID) is None
+    assert elim_reason(job(title="Data Management Analyst"), AVOID) is None
+    assert elim_reason(job(title="Veri Analitiği Müdürlüğü Uzmanı"), AVOID) is None  # birim adı
+
+
+def test_work_mode_from_title():
+    assert work_mode_of({"title": "Data Engineer - Remote", "work_mode": "belirsiz"}) == "remote"
+    assert work_mode_of({"title": "Sr. Data Analyst (Remote)", "work_mode": "belirsiz"}) == "remote"
+    assert work_mode_of({"title": "Data Analyst", "work_mode": None}) == "belirsiz"
+    assert work_mode_of({"title": "Data Analyst", "work_mode": "belirsiz"}) == "belirsiz"
+    # ilanda yazan şekil başlıktan önce gelir
+    assert work_mode_of({"title": "Data Engineer - Remote", "work_mode": "hibrit"}) == "hibrit"
+    # başlıktan remote gelince konum filtresi geçer
+    j = job(title="Data Engineer - Remote", location="Kocaeli", work_mode="belirsiz")
+    assert elim_reason({**j, "work_mode": work_mode_of(j)}, AVOID) is None
+
+
+def test_short_location():
+    assert short_location("Bursa (Osmangazi)") == "Bursa (Osmangazi)"
+    assert short_location("İstanbul, Türkiye") == "İstanbul, Türkiye"
+    assert short_location("Adana, Ankara, Bursa") == "Adana, Ankara +1"
+    assert short_location("Adana, Afyon, Aksaray, Ankara, Antalya") == "Adana, Afyon +3"
+    assert short_location(None) == "-"
+    assert short_location("") == "-"
 
 
 def test_dedupe():

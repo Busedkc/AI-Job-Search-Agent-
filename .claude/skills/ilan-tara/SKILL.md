@@ -2,7 +2,7 @@
 name: ilan-tara
 description: Kullanıcının Chrome'unda (Claude in Chrome) iş ilanı sitelerini tarar, ilanları metin olarak okur ve data/raw/<tarih>.json dosyasına yazar.
 disable-model-invocation: true
-allowed-tools: Bash(.venv/bin/python -m shared.resume), Bash(.venv/bin/python -m tracker.raw_append:*), Bash(.venv/bin/python -m tracker.ingest:*), Bash(.venv/bin/python -m tracker.score), Bash(date +%F), Bash(mkdir -p data/raw), Read, Write, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__tabs_close_mcp, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__get_page_text, mcp__claude-in-chrome__javascript_tool, mcp__claude-in-chrome__computer
+allowed-tools: Bash(.venv/bin/python -m shared.resume), Bash(.venv/bin/python -m tracker.raw_append:*), Bash(.venv/bin/python -m tracker.li_to_json:*), Bash(.venv/bin/python -m tracker.ingest:*), Bash(.venv/bin/python -m tracker.score), Bash(date +%F), Bash(mkdir -p data/raw), Read, Write, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__tabs_close_mcp, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__get_page_text, mcp__claude-in-chrome__javascript_tool, mcp__claude-in-chrome__computer
 ---
 
 # İlan tarama
@@ -30,9 +30,14 @@ Kullanıcının Chrome'unda, onun girişleriyle iş ilanlarını toplar. Sadece 
 4. Aşağıdaki her site için `sites/<site>.md` dosyasını oku ve talimatı uygula:
    - `sites/kariyer-net.md`
    - `sites/linkedin.md`
-5. Toplanan ilanları `Write` ile `data/raw/_yeni.json` dosyasına liste olarak yaz (üzerine yazar), sonra:
+5. Toplanan ilanları `Write` ile `data/raw/_yeni.json` dosyasına liste olarak yaz, sonra:
    `.venv/bin/python -m tracker.raw_append data/raw/<YYYY-MM-DD>.json data/raw/_yeni.json`
-   Script o günün dosyasına tekrarsız ekler (aynı `source` + `external_id` ikinci kez yazılmaz).
+   Script o günün dosyasına tekrarsız ekler (aynı `source` + `external_id` ikinci kez yazılmaz) ve
+   başarılı olursa `_yeni.json`'u siler.
+   - Bu ikisi **sırayla**, ayrı adımlarda çalışır: aynı mesajda paralel çağırma. Önce `Write`'ın
+     sonucunu bekle; `Write` hata verdiyse `raw_append`'i **çalıştırma**, hatayı düzelt ve tekrar yaz.
+     (Aksi halde önceki taramadan kalan eski `_yeni.json` günün dosyasına eklenir.)
+   - `_yeni.json` hâlâ duruyorsa (önceki ekleme başarısız olmuş) önce `Read` ile içine bak, sonra yaz.
    Detay okudukça birkaç ilanda bir bunu tekrarla; tarama yarıda kesilirse toplananlar kaybolmaz.
 6. Açtığın sekmeyi kapat.
 7. Kullanıcıya kısa özet ver: site başına bulunan ilan sayısı, atlanan siteler ve sebebi, dosya yolu.

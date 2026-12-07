@@ -79,14 +79,16 @@ await new Promise(r => setTimeout(r, 2000));  // sayfa geç yükleniyor
   const L = document.querySelector('main').innerText.split('\n').map(s => s.trim()).filter(Boolean);
   const h1 = document.querySelector('h1').innerText.split('\n').map(s => s.trim()).filter(Boolean);
   const title = h1[0], company = h1[1] || L[L.indexOf(title) + 1];
-  const bi = L.indexOf('Başvur');
-  const wmText = L.slice(bi + 1, bi + 10).find(l => ['İş Yerinde', 'Hibrit', 'Uzaktan / Remote'].includes(l));
+  // Şehir listesi paylaş ikonunun ("ios_share") hemen altında; ikon yoksa şirket satırının altında.
+  let li = L.indexOf('ios_share');
+  if (li < 0) li = L.indexOf(company);
+  const wmText = L.slice(li + 1, li + 10).find(l => ['İş Yerinde', 'Hibrit', 'Uzaktan / Remote'].includes(l));
   const ei = L.indexOf('• Tecrübe');
   return JSON.stringify({
     external_id: location.pathname.split('-').pop(),
     url: location.origin + location.pathname,
     title, company,
-    location: L[bi + 1],
+    location: L[li + 1],
     work_mode: {'Uzaktan / Remote': 'remote', 'Hibrit': 'hibrit', 'İş Yerinde': 'ofis'}[wmText] || 'belirsiz',
     experience: ei >= 0 ? L[ei + 1] : null,
     deadline: null,
@@ -94,8 +96,15 @@ await new Promise(r => setTimeout(r, 2000));  // sayfa geç yükleniyor
 })()
 ```
 
+2026-12'de doğrulandı: detay sayfasında artık "Başvur" satırı yok (eski script `location: "Ana Sayfa"`
+döndürüyordu). `location` "Ana Sayfa", "İş İlanları" gibi menü metni dönerse sayfa yapısı yine
+değişmiş demektir; `L.slice(0, 15)`'e bakıp çapayı güncelle.
+
+Araç çıktısı ~1000 karakterde kesiliyor. Çok şehirli ilanlarda (ör. 60+ il) JSON kesilirse şehir
+listesini ayrıca oku: `L[L.indexOf('ios_share') + 1]`.
+
 Alanlar (JavaScript boş/yanlış dönerse elle kontrol için):
-- `location`: "Başvur" satırının altındaki şehir listesinin tamamı ("Adana, Ankara, ... İstanbul(Avr.)").
+- `location`: paylaş ikonunun altındaki şehir listesinin tamamı ("Adana, Ankara, ... İstanbul(Avr.)").
 - `work_mode`: "Uzaktan / Remote" → `remote`, "Hibrit" → `hibrit`, "İş Yerinde" → `ofis`, yoksa `belirsiz`.
 - `experience`: "Aday Kriterleri" altındaki **Tecrübe** satırı (ör. "3 - 25 yıl arası", "Tecrübesiz", "Tecrübeli").
 - `deadline`: Kariyer.net genelde yazmaz → `null`.

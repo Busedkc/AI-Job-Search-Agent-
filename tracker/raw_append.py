@@ -3,6 +3,7 @@
 Kullanım: .venv/bin/python -m tracker.raw_append data/raw/2026-11-26.json data/raw/_yeni.json
 1. argüman: hedef dosya, 2. argüman: yeni ilanların listesi (JSON).
 Aynı source + external_id ikinci kez yazılmaz. İki yol da data/raw/ içinde ve .json olmalı.
+Başarıyla eklendikten sonra girdi dosyası silinir.
 """
 import json
 import pathlib
@@ -45,9 +46,20 @@ def append(path: pathlib.Path, new_jobs: list[dict]) -> int:
     return added
 
 
+def append_file(target: pathlib.Path, source: pathlib.Path) -> int:
+    """source'taki ilanları target'a ekler, sonra source'u siler.
+
+    Silinmezse bir sonraki taramada yazma başarısız olduğunda eski ilanlar tekrar eklenir.
+    Hata olursa (bozuk JSON, eksik alan) source silinmez.
+    """
+    n = append(target, json.loads(source.read_text()))
+    source.unlink()
+    return n
+
+
 if __name__ == "__main__":
     target, source = check_path(sys.argv[1]), check_path(sys.argv[2])
     if target == source:
         sys.exit("hedef ve girdi aynı dosya olamaz")
-    n = append(target, json.loads(source.read_text()))
+    n = append_file(target, source)
     print(f"{n} yeni ilan eklendi -> {target} (toplam {len(json.loads(target.read_text()))})")
