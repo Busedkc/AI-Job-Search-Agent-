@@ -122,6 +122,7 @@ await new Promise(r => setTimeout(r, 2000));  // sayfa geç yükleniyor
   // Şehir listesi paylaş ikonunun ("ios_share") hemen altında; ikon yoksa şirket satırının altında.
   let li = L.indexOf('ios_share');
   if (li < 0) li = L.indexOf(company);
+  while (['Kaydet', 'Başvur'].includes(L[li + 1])) li++;  // bazı sürümlerde ikonla şehir arasında
   const wmText = L.slice(li + 1, li + 10).find(l => ['İş Yerinde', 'Hibrit', 'Uzaktan / Remote'].includes(l));
   const ei = L.indexOf('• Tecrübe');
   return JSON.stringify({
@@ -136,8 +137,8 @@ await new Promise(r => setTimeout(r, 2000));  // sayfa geç yükleniyor
 })()
 ```
 
-2026-12'de doğrulandı: detay sayfasında artık "Başvur" satırı yok (eski script `location: "Ana Sayfa"`
-döndürüyordu). `location` "Ana Sayfa", "İş İlanları" gibi menü metni dönerse sayfa yapısı yine
+2026-12-09: "ios_share"dan sonra yine "Kaydet" ve "Başvur" satırları geliyor (script `location: "Kaydet"`
+döndürüyordu); `while` satırı bunları atlar. `location` "Ana Sayfa", "İş İlanları" gibi menü metni dönerse sayfa yapısı yine
 değişmiş demektir; `L.slice(0, 15)`'e bakıp çapayı güncelle.
 
 Araç çıktısı ~1000 karakterde kesiliyor. Çok şehirli ilanlarda (ör. 60+ il) JSON kesilirse şehir
